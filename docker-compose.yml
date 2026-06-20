@@ -1,0 +1,95 @@
+services:
+  # MySQL 数据库服务
+  mysql:
+    image: mysql:8.0
+    container_name: campus-forum-mysql
+    restart: always
+    ports:
+      - "9000:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: donghai
+      TZ: Asia/Shanghai
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./donghai.sql:/docker-entrypoint-initdb.d/init.sql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    networks:
+      - campus-forum-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD}"]
+      timeout: 20s
+      retries: 10
+
+  # 后端 API 服务
+  backend:
+    image: campus-forum-api:latest
+    build:
+      context: ./campus-forum-api
+      dockerfile: Dockerfile
+    container_name: campus-forum-api
+    restart: always
+    ports:
+      - "8999:8999"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/donghai?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: "true"
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.MySQLDialect
+      SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: 5MB
+      SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: 10MB
+      FILE_UPLOAD_DIR: /app/uploads
+      AI_API_KEY: ${AI_API_KEY}
+      AI_API_URL: https://api.siliconflow.cn/v1
+      AI_MODEL: Qwen/Qwen2.5-7B-Instruct
+      AI_ENABLED: "true"
+      AI_REPLY_ENABLED: "true"
+      SERVER_PORT: 8999
+    volumes:
+      - backend-uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - campus-forum-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8999/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # 前端 Web 服务
+  frontend:
+    image: campus-forum-web:latest
+    build:
+      context: ./campus-forum-web
+      dockerfile: Dockerfile
+    container_name: campus-forum-web
+    restart: always
+    ports:
+      - "8998:80"
+    depends_on:
+      - backend
+    networks:
+      - campus-forum-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  mysql-data:
+    driver: local
+  backend-uploads:
+    driver: local
+
+networks:
+  campus-forum-network:
+    driver: bridge

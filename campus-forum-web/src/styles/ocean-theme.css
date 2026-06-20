@@ -1,0 +1,201 @@
+/* =============================================
+   东海校园论坛 - 海洋主题全局样式
+   ============================================= */
+
+:root {
+  /* 主色（保留原有蓝色） */
+  --ocean-primary: #409eff;
+  --ocean-primary-hover: #66b1ff;
+  --ocean-primary-light: #d9ecff;
+
+  /* 海洋扩充色板 */
+  --ocean-teal: #36cfc9;
+  --ocean-teal-light: #b5f0ee;
+  --ocean-sky: #69c0ff;
+  --ocean-foam: #bae7ff;
+  --ocean-deep: #096dd9;
+  --ocean-midnight: #003a8c;
+
+  /* 背景层次 */
+  --ocean-surface: #f0f8ff;       /* 浅海面 */
+  --ocean-surface-2: #e6f4ff;     /* 浅浪色 */
+  --ocean-card: #ffffff;
+
+  /* 渐变 */
+  --ocean-gradient: linear-gradient(135deg, #409eff 0%, #36cfc9 100%);
+  --ocean-gradient-deep: linear-gradient(135deg, #1a6fc4 0%, #36cfc9 100%);
+  --ocean-gradient-header: linear-gradient(to right, #ffffff 50%, #e6f4ff 100%);
+
+  /* 波浪色 */
+  --wave-primary: rgba(64, 158, 255, 0.18);
+  --wave-secondary: rgba(54, 207, 201, 0.14);
+  --wave-light: rgba(64, 158, 255, 0.08);
+
+  /* 阴影 */
+  --ocean-shadow: 0 4px 20px rgba(64, 158, 255, 0.12);
+  --ocean-shadow-hover: 0 8px 32px rgba(64, 158, 255, 0.22);
+
+  /* 文字 */
+  --text-primary: #1a2a4a;
+  --text-secondary: #5a7090;
+}
+
+/* =============================================
+   全局背景
+   ============================================= */
+body {
+  background-color: var(--ocean-surface) !important;
+}
+
+/* =============================================
+   Element Plus 覆盖 - 主色系
+   ============================================= */
+:root {
+  --el-color-primary: #409eff;
+  --el-color-primary-light-3: #79bbff;
+  --el-color-primary-light-5: #a0cfff;
+  --el-color-primary-light-7: #c6e2ff;
+  --el-color-primary-light-8: #d9ecff;
+  --el-color-primary-light-9: #ecf5ff;
+  --el-color-primary-dark-2: #337ecc;
+}
+
+/* 按钮渐变增强 */
+.el-button--primary {
+  background: var(--ocean-gradient) !important;
+  border-color: transparent !important;
+  transition: all 0.3s ease !important;
+}
+
+.el-button--primary:hover,
+.el-button--primary:focus {
+  background: linear-gradient(135deg, #66b1ff 0%, #5dd9d3 100%) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.4) !important;
+}
+
+.el-button--primary:active {
+  transform: translateY(0);
+}
+
+/* =============================================
+   Radio Button 海洋主题覆盖
+   ============================================= */
+
+/* 未选中状态 */
+.el-radio-button__inner {
+  border-color: #c6e2ff !important;
+  color: #4a6080 !important;
+  transition: all 0.25s ease !important;
+}
+
+.el-radio-button:first-child .el-radio-button__inner {
+  border-left-color: #c6e2ff !important;
+}
+
+/* hover 状态 */
+.el-radio-button__original-radio:not(:disabled) + .el-radio-button__inner:hover {
+  color: #409eff !important;
+  border-color: #409eff !important;
+}
+
+/* 选中状态 - 渐变背景 */
+.el-radio-button__original-radio:checked + .el-radio-button__inner {
+  background: linear-gradient(135deg, #409eff, #36cfc9) !important;
+  border-color: transparent !important;
+  box-shadow: -1px 0 0 0 #409eff, 0 2px 8px rgba(64, 158, 255, 0.35) !important;
+  color: #fff !important;
+}
+
+/* 管理后台卡片内的表格优化 */
+.admin-main .el-card {
+  border-radius: 12px !important;
+  border: 1px solid rgba(64, 158, 255, 0.1) !important;
+}
+
+.admin-main .el-table {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.admin-main .el-table th {
+  background: linear-gradient(to right, #f0f8ff, #e6f4ff) !important;
+  color: #1a2a4a !important;
+  font-weight: 600;
+}
+
+.admin-main .el-table tr:hover td {
+  background-color: #f7fbff !important;
+}
+
+/* 分页 border 统一 */
+.admin-main .pagination {
+  border-top-color: #e6f4ff !important;
+}
+
+/* Card 圆角增强 */
+.el-card {
+  border-radius: 12px !important;
+  border: 1px solid rgba(64, 158, 255, 0.1) !important;
+  box-shadow: var(--ocean-shadow) !important;
+}
+
+/* 滚动条海洋风 */
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #409eff, #36cfc9) !important;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #66b1ff, #5dd9d3) !important;
+}
+
+/* =============================================
+   路由过渡动画
+   ============================================= */
+.wave-fade-enter-active,
+.wave-fade-leave-active {
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.wave-fade-enter-from {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.wave-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+/* =============================================
+   气泡动画（登录/注册页用）
+   ============================================= */
+@keyframes bubble-rise {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 0.5;
+  }
+  80% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: translateY(-110vh) scale(1.4);
+    opacity: 0;
+  }
+}
+
+@keyframes wave-move {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes wave-move-reverse {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes float-gentle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
