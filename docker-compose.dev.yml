@@ -1,0 +1,89 @@
+# ============================================================
+# 开发环境 compose 文件
+# 启动: docker-compose up -d
+# 停止: docker-compose down
+# ============================================================
+services:
+  # ==================== MySQL 数据库 ====================
+  mysql:
+    image: mysql:8.0
+    container_name: campus-forum-mysql
+    restart: always
+    ports:
+      - "9000:3306"                 # 开发：暴露端口方便 Navicat/DataGrip 直连
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: donghai
+      TZ: Asia/Shanghai
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./donghai.sql:/docker-entrypoint-initdb.d/init.sql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    networks:
+      - campus-forum-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD}"]
+      timeout: 20s
+      retries: 10
+
+  # ==================== Spring Boot 后端 ====================
+  backend:
+    image: campus-forum-api:latest
+    build:
+      context: ./campus-forum-api
+      dockerfile: Dockerfile
+    container_name: campus-forum-api
+    restart: always
+    ports:
+      - "8999:8999"                 # 开发：暴露端口方便 Postman/浏览器直接调后端
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/donghai?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update      # 开发：自动更新表结构
+      SPRING_JPA_SHOW_SQL: "true"                 # 开发：打印 SQL 日志
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.MySQLDialect
+      SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: 5MB
+      SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: 10MB
+      FILE_UPLOAD_DIR: /app/uploads
+      AI_API_KEY: ${AI_API_KEY}
+      AI_API_URL: https://api.siliconflow.cn/v1
+      AI_MODEL: Qwen/Qwen2.5-7B-Instruct
+      AI_ENABLED: "true"
+      AI_REPLY_ENABLED: "true"
+      SERVER_PORT: 8999
+    volumes:
+      - backend-uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - campus-forum-network
+
+  # ==================== Vue 前端 (Nginx) ====================
+  frontend:
+    image: campus-forum-web:latest
+    build:
+      context: ./campus-forum-web
+      dockerfile: Dockerfile
+    container_name: campus-forum-web
+    restart: always
+    ports:
+      - "8998:80"                   # 开发：前端端口
+    depends_on:
+      - backend
+    networks:
+      - campus-forum-network
+
+volumes:
+  mysql-data:
+    driver: local
+  backend-uploads:
+    driver: local
+
+networks:
+  campus-forum-network:
+    driver: bridge

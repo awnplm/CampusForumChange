@@ -17,6 +17,39 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+-- ============================================================
+-- 先建无外键依赖的基础表：user、category、knowledge_document
+-- ============================================================
+
+-- ----------------------------
+-- Table structure for user
+-- ----------------------------
+DROP TABLE IF EXISTS `user`;
+CREATE TABLE `user`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '用户ID',
+  `username` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '用户名',
+  `password` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '密码（MD5加密）',
+  `email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '邮箱',
+  `nickname` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '昵称',
+  `avatar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '头像URL',
+  `bio` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '个人简介',
+  `role` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'USER' COMMENT '角色：USER-普通用户，ADMIN-管理员',
+  `status` int NOT NULL DEFAULT 1 COMMENT '状态：0-禁用，1-正常，2-禁言',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_username`(`username` ASC) USING BTREE,
+  UNIQUE INDEX `uk_email`(`email` ASC) USING BTREE,
+  INDEX `idx_status`(`status` ASC) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '用户表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of user
+-- ----------------------------
+INSERT INTO `user` VALUES (1, 'admin', 'e10adc3949ba59abbe56e057f20f883e', 'admin@donghai.edu.cn', '管理员', NULL, NULL, 'ADMIN', 1, '2026-03-19 09:02:49', '2026-03-19 09:02:49');
+INSERT INTO `user` VALUES (2, 'AI助手', '', 'ai@forum.com', 'AI智能助手', 'https://img.icons8.com/color/96/artificial-intelligence.png', '我是校园助手，基于校园知识库为您解答。', 'USER', 1, '2026-03-19 09:02:49', '2026-03-19 09:02:49');
+INSERT INTO `user` VALUES (3, 'ddd', 'e10adc3949ba59abbe56e057f20f883e', '1@qq.com', '二蛋', NULL, NULL, 'USER', 1, '2026-06-16 09:10:47', '2026-06-16 09:10:47');
+
 -- ----------------------------
 -- Table structure for category
 -- ----------------------------
@@ -70,6 +103,14 @@ INSERT INTO `knowledge_document` VALUES (3, '食堂信息', '第一食堂学苑�
 INSERT INTO `knowledge_document` VALUES (4, '教学楼信息', '教学楼A-H。A楼公共教学，B楼理科，C楼文科，D楼信息技术楼（机房15间，7:00-23:00，机房22:00关）。E-H为各学院专用。失物招领在A楼一楼服务台。通宵自习室A楼101-105。', '2026-03-19 09:02:50.233950', '教学楼', '2026-03-19 09:02:50.233950');
 INSERT INTO `knowledge_document` VALUES (5, '图书馆信息', '东海大学图书馆：3.5万平方米，阅览座位3500个。开放时间周一至周五8:00-22:30，周六日9:00-22:00，期末复习周至23:30。本科生借15册/30天。咨询电话010-12345679。', '2026-03-19 09:02:50.233950', '图书馆', '2026-03-19 09:02:50.233950');
 
+-- ============================================================
+-- 以下表有外键依赖，按依赖顺序排列
+-- post 依赖 user + category
+-- reply 依赖 post + user（含自引用）
+-- post_favorite / post_like 依赖 post + user
+-- report 依赖 user
+-- ============================================================
+
 -- ----------------------------
 -- Table structure for post
 -- ----------------------------
@@ -101,7 +142,7 @@ CREATE TABLE `post`  (
 -- Records of post
 -- ----------------------------
 INSERT INTO `post` VALUES (1, '【置顶】2026级新生入学报到须知及常见问题解答', '各位2026级新生大家好！欢迎加入东海大学大家庭。报到时间为9月1日-2日，请携带录取通知书、身份证及复印件、一寸免冠照片。火车站有迎新大巴，凭录取通知书免费乘坐。宿舍床铺尺寸为0.9m*1.9m，建议自带床品。', 1, 1, 5420, 128, 350, 1, 1, 1, NULL, '2026-03-19 09:05:00', '2026-03-19 09:05:00');
-INSERT INTO `post` VALUES (2, '【置顶】严禁发布任何校外兼职刷单广告！', '近期论坛发现多起以“打字员”、“刷单返利”为名的诈骗广告。请同学们提高警惕，切勿轻信“日赚百元”的虚假宣传。一旦发现此类帖子，系统将直接封禁账号并上报保卫处。', 1, 1, 3101, 45, 210, 1, 0, 1, NULL, '2026-03-19 09:10:00', '2026-06-16 09:10:24');
+INSERT INTO `post` VALUES (2, '【置顶】严禁发布任何校外兼职刷单广告！', '近期论坛发现多起以"打字员"、"刷单返利"为名的诈骗广告。请同学们提高警惕，切勿轻信"日赚百元"的虚假宣传。一旦发现此类帖子，系统将直接封禁账号并上报保卫处。', 1, 1, 3101, 45, 210, 1, 0, 1, NULL, '2026-03-19 09:10:00', '2026-06-16 09:10:24');
 INSERT INTO `post` VALUES (3, '【置顶】校园论坛发帖规范及违规处罚条例', '为维护良好的社区氛围，请各位同学遵守以下规范：1. 禁止发布广告、诈骗信息；2. 禁止人身攻击、造谣传谣；3. 发帖请选择正确的板块。违规者将根据情节轻重给予删帖、禁言或封号处理。', 1, 1, 4200, 30, 180, 1, 0, 1, NULL, '2026-03-19 09:00:00', '2026-03-19 09:00:00');
 INSERT INTO `post` VALUES (4, '求助：高数上册期中测验最后一道大题怎么做？', '如题，就是求那个带绝对值的定积分，我在考场上算了两遍答案都不一样，有没有大佬能分享一下解题思路？感激不尽！', 1, 2, 890, 22, 45, 0, 0, 1, NULL, '2026-03-20 14:20:00', '2026-03-20 14:20:00');
 INSERT INTO `post` VALUES (5, '求助：校园网晚上11点断网怎么解决？', '最近校园网总是在晚上11点准时断开，但室友的电脑却没事。我试了重启路由器和电脑，都没用。有没有懂网络的同学帮忙看看？', 1, 2, 430, 7, 10, 0, 0, 1, NULL, '2026-04-02 23:30:00', '2026-04-02 23:30:00');
@@ -119,55 +160,12 @@ INSERT INTO `post` VALUES (16, '八卦：听说文学院那个教授要开新课
 INSERT INTO `post` VALUES (17, '寻物启事：在A楼302教室丢了U盘', '今天下午2-4节在A楼302上《计算机网络》课，下课后发现桌上的白色闪迪U盘不见了。里面存了这学期的所有课件和毕业论文初稿，非常着急！如果有同学捡到，请联系138xxxx1234，必有重谢！', 5, 1, 560, 5, 15, 0, 0, 1, NULL, '2026-03-27 17:00:00', '2026-03-27 17:00:00');
 INSERT INTO `post` VALUES (18, '招领：在操场捡到一张校园卡', '今晚8点左右在操场跑道旁捡到一张校园卡，卡号是2024xxxxx，姓名被磨损看不清。请失主带上学生证到3号楼502认领，或者私信我。', 5, 2, 320, 3, 8, 0, 0, 1, NULL, '2026-03-28 20:30:00', '2026-03-28 20:30:00');
 INSERT INTO `post` VALUES (19, '寻物：在图书馆丢了蓝牙耳机', '今天下午在图书馆三楼自习区丢了一副AirPods Pro 2，白色盒子，上面贴了个皮卡丘贴纸。如果有人在三楼捡到，请联系139xxxx5678，请喝奶茶！', 5, 2, 410, 4, 10, 0, 0, 1, NULL, '2026-04-06 18:00:00', '2026-04-06 18:00:00');
-INSERT INTO `post` VALUES (20, '推荐：学校后街新开的螺蛳粉绝了！', '后街转角那家“柳州老表螺蛳粉”终于开业了！点了招牌加辣加臭套餐，腐竹给得超多，汤底浓郁不腻。关键是老板说凭学生证打8折，一份才12块！爱吃螺蛳粉的同学冲！', 6, 1, 1500, 42, 95, 0, 0, 1, NULL, '2026-03-29 19:20:00', '2026-03-29 19:20:00');
-INSERT INTO `post` VALUES (21, '避雷：一食堂二楼的麻辣烫千万别点！', '今天在一食堂二楼点了份麻辣烫，结果吃到一半发现里面有根头发！找阿姨理论，她还态度很差说“你自己掉的”。建议大家以后别去那家了，卫生真的堪忧。', 6, 2, 2800, 78, 210, 0, 0, 1, NULL, '2026-03-30 13:10:00', '2026-03-30 13:10:00');
+INSERT INTO `post` VALUES (20, '推荐：学校后街新开的螺蛳粉绝了！', '后街转角那家"柳州老表螺蛳粉"终于开业了！点了招牌加辣加臭套餐，腐竹给得超多，汤底浓郁不腻。关键是老板说凭学生证打8折，一份才12块！爱吃螺蛳粉的同学冲！', 6, 1, 1500, 42, 95, 0, 0, 1, NULL, '2026-03-29 19:20:00', '2026-03-29 19:20:00');
+INSERT INTO `post` VALUES (21, '避雷：一食堂二楼的麻辣烫千万别点！', '今天在一食堂二楼点了份麻辣烫，结果吃到一半发现里面有根头发！找阿姨理论，她还态度很差说"你自己掉的"。建议大家以后别去那家了，卫生真的堪忧。', 6, 2, 2800, 78, 210, 0, 0, 1, NULL, '2026-03-30 13:10:00', '2026-03-30 13:10:00');
 INSERT INTO `post` VALUES (22, '推荐：三食堂的牛肉面YYDS！', '三食堂留学生餐厅的牛肉面真的绝了！汤底是用牛骨熬的，面条是手工拉的，牛肉给得超多，一碗才15块。就是饭点人太多，建议11点半之前去。', 6, 1, 1600, 38, 105, 0, 0, 1, NULL, '2026-04-07 12:30:00', '2026-04-07 12:30:00');
 INSERT INTO `post` VALUES (23, '出：九成新iPad Air 5 + Apple Pencil', '去年9月买的iPad Air 5 256G 星光色，贴了膜带了壳，屏幕无划痕。因为换了Pro所以出掉，送原装Apple Pencil二代和键盘保护套。价格2800，可小刀，限校内面交。', 7, 1, 980, 15, 20, 0, 0, 1, NULL, '2026-03-31 21:00:00', '2026-03-31 21:00:00');
 INSERT INTO `post` VALUES (24, '出：考研英语全套资料（张剑黄皮书+恋恋有词）', '考完研了用不上了，张剑黄皮书2026版（含真题解析），朱伟恋恋有词（带网课笔记），还有几本模拟卷。打包50元出，单买也可以，价格好商量。', 7, 2, 650, 9, 12, 0, 0, 1, NULL, '2026-04-01 15:30:00', '2026-04-01 15:30:00');
 INSERT INTO `post` VALUES (25, '出：自行车，九成新，骑了不到半年', '去年双十一买的捷安特ATX660，只骑了不到500公里，因为要实习搬去市区所以出掉。原价1298，现价600出，送车锁和尾灯。限校内自提。', 7, 2, 520, 7, 10, 0, 0, 1, NULL, '2026-04-08 20:15:00', '2026-04-08 20:15:00');
-
--- ----------------------------
--- Table structure for post_favorite
--- ----------------------------
-DROP TABLE IF EXISTS `post_favorite`;
-CREATE TABLE `post_favorite`  (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '收藏ID',
-  `post_id` bigint NOT NULL COMMENT '帖子ID',
-  `user_id` bigint NOT NULL COMMENT '用户ID',
-  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE INDEX `uk_post_user`(`post_id` ASC, `user_id` ASC) USING BTREE,
-  UNIQUE INDEX `UKc8dgrrihj0hpbg6ftse1vdu9b`(`post_id` ASC, `user_id` ASC) USING BTREE,
-  INDEX `idx_user`(`user_id` ASC) USING BTREE,
-  CONSTRAINT `fk_post_favorite_post` FOREIGN KEY (`post_id`) REFERENCES `post` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_post_favorite_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '帖子收藏表' ROW_FORMAT = DYNAMIC;
-
--- ----------------------------
--- Records of post_favorite
--- ----------------------------
-
--- ----------------------------
--- Table structure for post_like
--- ----------------------------
-DROP TABLE IF EXISTS `post_like`;
-CREATE TABLE `post_like`  (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '点赞ID',
-  `post_id` bigint NOT NULL COMMENT '帖子ID',
-  `user_id` bigint NOT NULL COMMENT '用户ID',
-  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE INDEX `uk_post_user`(`post_id` ASC, `user_id` ASC) USING BTREE,
-  UNIQUE INDEX `UKpmmko3h7yonaqhy5gxvnmdeue`(`post_id` ASC, `user_id` ASC) USING BTREE,
-  INDEX `idx_user`(`user_id` ASC) USING BTREE,
-  CONSTRAINT `fk_post_like_post` FOREIGN KEY (`post_id`) REFERENCES `post` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `fk_post_like_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '帖子点赞表' ROW_FORMAT = DYNAMIC;
-
--- ----------------------------
--- Records of post_like
--- ----------------------------
-INSERT INTO `post_like` VALUES (1, 10, 3, '2026-06-16 09:11:11');
 
 -- ----------------------------
 -- Table structure for reply
@@ -201,6 +199,47 @@ CREATE TABLE `reply`  (
 -- ----------------------------
 
 -- ----------------------------
+-- Table structure for post_favorite
+-- ----------------------------
+DROP TABLE IF EXISTS `post_favorite`;
+CREATE TABLE `post_favorite`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '收藏ID',
+  `post_id` bigint NOT NULL COMMENT '帖子ID',
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_post_user`(`post_id` ASC, `user_id` ASC) USING BTREE,
+  INDEX `idx_user`(`user_id` ASC) USING BTREE,
+  CONSTRAINT `fk_post_favorite_post` FOREIGN KEY (`post_id`) REFERENCES `post` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_post_favorite_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '帖子收藏表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of post_favorite
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for post_like
+-- ----------------------------
+DROP TABLE IF EXISTS `post_like`;
+CREATE TABLE `post_like`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '点赞ID',
+  `post_id` bigint NOT NULL COMMENT '帖子ID',
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_post_user`(`post_id` ASC, `user_id` ASC) USING BTREE,
+  INDEX `idx_user`(`user_id` ASC) USING BTREE,
+  CONSTRAINT `fk_post_like_post` FOREIGN KEY (`post_id`) REFERENCES `post` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_post_like_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '帖子点赞表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of post_like
+-- ----------------------------
+INSERT INTO `post_like` VALUES (1, 10, 3, '2026-06-16 09:11:11');
+
+-- ----------------------------
 -- Table structure for report
 -- ----------------------------
 DROP TABLE IF EXISTS `report`;
@@ -227,34 +266,5 @@ CREATE TABLE `report`  (
 -- ----------------------------
 -- Records of report
 -- ----------------------------
-
--- ----------------------------
--- Table structure for user
--- ----------------------------
-DROP TABLE IF EXISTS `user`;
-CREATE TABLE `user`  (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '用户ID',
-  `username` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '用户名',
-  `password` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '密码（MD5加密）',
-  `email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '邮箱',
-  `nickname` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '昵称',
-  `avatar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '头像URL',
-  `bio` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '个人简介',
-  `role` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'USER' COMMENT '角色：USER-普通用户，ADMIN-管理员',
-  `status` int NOT NULL DEFAULT 1 COMMENT '状态：0-禁用，1-正常，2-禁言',
-  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE INDEX `uk_username`(`username` ASC) USING BTREE,
-  UNIQUE INDEX `uk_email`(`email` ASC) USING BTREE,
-  INDEX `idx_status`(`status` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '用户表' ROW_FORMAT = DYNAMIC;
-
--- ----------------------------
--- Records of user
--- ----------------------------
-INSERT INTO `user` VALUES (1, 'admin', 'e10adc3949ba59abbe56e057f20f883e', 'admin@donghai.edu.cn', '管理员', NULL, NULL, 'ADMIN', 1, '2026-03-19 09:02:49', '2026-03-19 09:02:49');
-INSERT INTO `user` VALUES (2, 'AI助手', '', 'ai@forum.com', 'AI智能助手', 'https://img.icons8.com/color/96/artificial-intelligence.png', '我是校园助手，基于校园知识库为您解答。', 'USER', 1, '2026-03-19 09:02:49', '2026-03-19 09:02:49');
-INSERT INTO `user` VALUES (3, 'ddd', 'e10adc3949ba59abbe56e057f20f883e', '1@qq.com', '二蛋', NULL, NULL, 'USER', 1, '2026-06-16 09:10:47', '2026-06-16 09:10:47');
 
 SET FOREIGN_KEY_CHECKS = 1;

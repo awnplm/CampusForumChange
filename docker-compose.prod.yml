@@ -1,11 +1,17 @@
+# ============================================================
+# 生产环境 compose 文件
+# 启动: docker-compose -f docker-compose.prod.yml up -d
+# 停止: docker-compose -f docker-compose.prod.yml down
+# 注意: 首次部署需要导入数据
+#       docker exec -i campus-forum-mysql mysql -u root -p${DB_PASSWORD} donghai < donghai.sql
+# ============================================================
 services:
-  # MySQL 数据库服务
+  # ==================== MySQL 数据库 ====================
   mysql:
     image: mysql:8.0
     container_name: campus-forum-mysql
     restart: always
-    ports:
-      - "9000:3306"
+    # ports 不暴露 —— 数据库仅容器内网可访问，安全
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
       MYSQL_DATABASE: donghai
@@ -17,6 +23,15 @@ services:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
       - --default-time-zone=+08:00
+      # 生产性能调优
+      - --max-connections=200
+      - --innodb-buffer-pool-size=256M
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
     networks:
       - campus-forum-network
     healthcheck:
@@ -24,7 +39,7 @@ services:
       timeout: 20s
       retries: 10
 
-  # 后端 API 服务
+  # ==================== Spring Boot 后端 ====================
   backend:
     image: campus-forum-api:latest
     build:
@@ -32,14 +47,13 @@ services:
       dockerfile: Dockerfile
     container_name: campus-forum-api
     restart: always
-    ports:
-      - "8999:8999"
+    # ports 不暴露 —— 前端 nginx 通过 Docker 内网反向代理访问
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/donghai?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
-      SPRING_JPA_SHOW_SQL: "true"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate       # 生产：仅校验，不修改表结构
+      SPRING_JPA_SHOW_SQL: "false"                   # 生产：关闭 SQL 日志
       SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.MySQLDialect
       SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: 5MB
       SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: 10MB
@@ -55,6 +69,12 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
     networks:
       - campus-forum-network
     healthcheck:
@@ -64,7 +84,7 @@ services:
       retries: 3
       start_period: 60s
 
-  # 前端 Web 服务
+  # ==================== Vue 前端 (Nginx) ====================
   frontend:
     image: campus-forum-web:latest
     build:
@@ -73,9 +93,15 @@ services:
     container_name: campus-forum-web
     restart: always
     ports:
-      - "8998:80"
+      - "8898:80"                     # HTTP
+      # HTTPS 需要证书后取消下面注释：
+      # - "443:443"
     depends_on:
       - backend
+    deploy:
+      resources:
+        limits:
+          memory: 128M
     networks:
       - campus-forum-network
     healthcheck:
@@ -83,6 +109,32 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+
+  # ==================== 数据库定时备份 ====================
+  mysql-backup:
+    image: mysql:8.0
+    container_name: campus-forum-mysql-backup
+    restart: always
+    entrypoint: |
+      sh -c '
+      while true; do
+        echo "Backup start: $$(date)"
+        mysqldump -h mysql -u root -p$$MYSQL_ROOT_PASSWORD --single-transaction --routines --triggers donghai \
+          > /backup/donghai_$$(date +%Y%m%d_%H%M).sql 2>/dev/null && echo "Backup OK" || echo "Backup FAILED"
+        # 保留最近 7 天备份
+        find /backup -name "donghai_*.sql" -mtime +7 -delete
+        sleep 86400
+      done
+      '
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./backup:/backup
+    networks:
+      - campus-forum-network
+    depends_on:
+      mysql:
+        condition: service_healthy
 
 volumes:
   mysql-data:
